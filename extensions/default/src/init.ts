@@ -96,7 +96,31 @@ export default function init({
       }
     }
   });
+
+  // ---- Parent (iframe host) -> OHIF messaging ----
+  const handleParentMessage = (event: MessageEvent) => {
+    const parentOrigin = (window as any).config?.parentOrigin;
+    if (!parentOrigin || event.origin !== parentOrigin) {
+      return;
+    }
+    if (event.data?.type !== 'REQUEST_MEASUREMENTS') {
+      return;
+    }
+
+    commandsManager?.runCommand('sendMeasurementsToParent', {
+      StudyInstanceUID: event.data.StudyInstanceUID,
+      requestId: event.data.requestId,
+    });
+  };
+
+  const w = window as any;
+  if (w.__ohifParentMessageHandler) {
+    window.removeEventListener('message', w.__ohifParentMessageHandler);
+  }
+  w.__ohifParentMessageHandler = handleParentMessage;
+  window.addEventListener('message', handleParentMessage);
 }
+
 
 const handleScalingModules = ({ SeriesInstanceUID, StudyInstanceUID }) => {
   const { instances } = DicomMetadataStore.getSeries(StudyInstanceUID, SeriesInstanceUID);
@@ -166,4 +190,5 @@ const handleScalingModules = ({ SeriesInstanceUID, StudyInstanceUID }) => {
   } catch (error) {
     console.log(error);
   }
+
 };

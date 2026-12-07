@@ -16,6 +16,7 @@ window.config = {
   whiteLabeling: {},
   extensions: [],
   modes: [],
+  parentOrigin: 'http://localhost:3001',
   customizationService: [
     '@ohif/extension-default.customizationModule.theme',
     {
@@ -33,7 +34,6 @@ window.config = {
   customizationUrlPrefixes: {
     default: './customizations/',
   },
-
   showStudyList: true,
   // some windows systems have issues with more than 3 web workers
   maxNumberOfWebWorkers: 3,
@@ -136,7 +136,7 @@ window.config = {
         wadoRoot: 'http://192.168.31.227:2000/dicom-web',
         qidoSupportsIncludeField: true,
         supportsReject: true,
-        dicomUploadEnabled: true,     
+        dicomUploadEnabled: true,
         imageRendering: 'wadors',
         thumbnailRendering: 'wadors',
         enableStudyLazyLoad: true,
