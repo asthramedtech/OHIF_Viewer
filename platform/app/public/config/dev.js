@@ -16,7 +16,7 @@ window.config = {
   whiteLabeling: {},
   extensions: [],
   modes: [],
-  parentOrigin: 'http://localhost:3001',
+  parentOrigin: 'https://ohif.asthramedtech.com',
   customizationService: [
     '@ohif/extension-default.customizationModule.theme',
     {
