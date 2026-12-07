@@ -16,6 +16,7 @@ window.config = {
   whiteLabeling: {},
   extensions: [],
   modes: [],
+  parentOrigin: 'http://localhost:3001',
   customizationService: [
     '@ohif/extension-default.customizationModule.theme',
     {
@@ -33,7 +34,6 @@ window.config = {
   customizationUrlPrefixes: {
     default: './customizations/',
   },
-
   showStudyList: true,
   // some windows systems have issues with more than 3 web workers
   maxNumberOfWebWorkers: 3,

@@ -60,6 +60,22 @@ const commandsModule = ({
   // Define a context menu controller for use with any context menus
   const contextMenuController = new ContextMenuController(servicesManager, commandsManager);
 
+  const buildMeasurementsPayload = ({ StudyInstanceUID, measurementFilter }: any = {}) =>
+    measurementService
+      .getMeasurements(measurementFilter)
+      .filter(m => !m.isUnmapped)
+      .filter(m => !StudyInstanceUID || m.referenceStudyUID === StudyInstanceUID)
+      .map(m => ({
+        uid: m.uid,
+        label: m.label,
+        toolName: m.toolName,
+        unit: m.unit,
+        displayText: m.displayText,
+        referenceStudyUID: m.referenceStudyUID,
+        referenceSeriesUID: m.referenceSeriesUID,
+        SOPInstanceUID: m.SOPInstanceUID,
+      }));
+
   const actions = {
     /**
      * Adds a display set as a layer to the specified viewport
@@ -805,9 +821,7 @@ const commandsModule = ({
           }
           const reportBlob = datasetToDicomBlob(instances[0]);
           const type = defaultContentType || 'application/dicom';
-          await navigator.clipboard.write([
-            new ClipboardItem({ [type]: reportBlob }),
-          ]);
+          await navigator.clipboard.write([new ClipboardItem({ [type]: reportBlob })]);
         };
       }
 
@@ -869,6 +883,68 @@ const commandsModule = ({
       }
       workflow.launchWithStudy(study);
     },
+
+    downloadMeasurementsJSON: ({ measurementFilter, filename } = {}) => {
+      const measurements = measurementService.getMeasurements(measurementFilter);
+
+      if (!measurements.length) {
+        uiNotificationService.show({
+          title: 'Download Measurements',
+          message: 'There are no measurements to export.',
+          type: 'info',
+          duration: 3000,
+        });
+        return;
+      }
+
+      const data = measurements
+        .filter(m => !m.isUnmapped)
+        .map(m => ({
+          uid: m.uid,
+          label: m.label,
+          description: m.description,
+          toolName: m.toolName,
+          type: m.type,
+          unit: m.unit,
+          displayText: m.displayText,
+          length: m.length,
+          area: m.area,
+          mean: m.mean,
+          stdDev: m.stdDev,
+          perimeter: m.perimeter,
+          shortestDiameter: m.shortestDiameter,
+          longestDiameter: m.longestDiameter,
+          points: m.points,
+          referenceStudyUID: m.referenceStudyUID,
+          referenceSeriesUID: m.referenceSeriesUID,
+          SOPInstanceUID: m.SOPInstanceUID,
+          frameNumber: m.frameNumber,
+          FrameOfReferenceUID: m.FrameOfReferenceUID,
+          modifiedTimestamp: m.modifiedTimestamp,
+          source: m.source ? { name: m.source.name, version: m.source.version } : undefined,
+        }));
+
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      downloadBlob(blob, { filename: filename || `measurements-${Date.now()}.json` });
+    },
+
+    sendMeasurementsToParent: ({ StudyInstanceUID, measurementFilter, requestId }: any = {}) => {
+      const targetOrigin = (window as any).config?.parentOrigin;
+      if (window.parent === window || !targetOrigin) {
+        console.warn('Not in an iframe or parentOrigin not configured');
+        return;
+      }
+      window.parent.postMessage(
+        {
+          source: 'ohif',
+          type: 'MEASUREMENTS',
+          requestId,
+          StudyInstanceUID,
+          payload: buildMeasurementsPayload({ StudyInstanceUID, measurementFilter }),
+        },
+        targetOrigin
+      );
+    },
   };
 
   const definitions = {
@@ -902,6 +978,8 @@ const commandsModule = ({
       commandFn: actions.launchDefaultMode,
       context: 'WORKLIST',
     },
+    downloadMeasurementsJSON: actions.downloadMeasurementsJSON,
+    sendMeasurementsToParent: actions.sendMeasurementsToParent,
   };
 
   return {
