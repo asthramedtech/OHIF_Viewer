@@ -5,6 +5,7 @@ import { useUIStateStore } from '@ohif/extension-default';
 import LogicalContourOperationsOptions from './components/LogicalContourOperationsOptions';
 import SimplifyContourOptions from './components/SimplifyContourOptions';
 import SmoothContoursOptions from './components/SmoothContoursOptions';
+import { RectangleZoomWrapper } from './components/RectangleZoom/RectangleZoomWrapper';
 
 export function getToolbarModule({ servicesManager }: withAppTypes) {
   const { segmentationService, toolbarService, toolGroupService } = servicesManager.services;

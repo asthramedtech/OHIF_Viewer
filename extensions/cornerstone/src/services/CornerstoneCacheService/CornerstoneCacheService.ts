@@ -319,6 +319,13 @@ class CornerstoneCacheService {
       if (!isParametricMap && !isSegOrRtstruct && (!volumeImageIds || !volume)) {
         volumeImageIds = this._getCornerstoneVolumeImageIds(displaySet, dataSource);
 
+        console.log('VOLUME DEBUG:', {
+  volumeId,
+  imageCount: volumeImageIds?.length,
+  firstImageId: volumeImageIds?.[0],
+  displaySet,
+});
+
         volume = await volumeLoader.createAndCacheVolume(volumeId, {
           imageIds: volumeImageIds,
         });

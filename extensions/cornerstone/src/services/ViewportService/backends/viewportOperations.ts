@@ -4,6 +4,7 @@ import type {
   IViewportOperations,
   FlipValue,
   RotationMode,
+  CameraPreset,
   VolumeLightingOptions,
   WindowLevelParams,
   ColormapParams,
@@ -47,6 +48,9 @@ export const viewportOperations: IViewportOperations = {
 
   getViewPlaneNormal: (viewport: CoreTypes.IViewport) =>
     backendFor(viewport).getViewPlaneNormal(viewport),
+
+    setCameraPreset: (viewport: CoreTypes.IViewport, preset: CameraPreset) =>
+    backendFor(viewport).setCameraPreset(viewport, preset),
 
   centerOnMeasurement: (viewport: CoreTypes.IViewport, measurement: Record<string, unknown>) =>
     backendFor(viewport).centerOnMeasurement(viewport, measurement),
