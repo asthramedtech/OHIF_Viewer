@@ -112,6 +112,50 @@ const toolbarButtons: Button[] = [
       },
     },
   },
+
+
+  {
+    id: 'cameraPresets',
+    uiType: 'ohif.cameraPresets',
+    props: {
+      icon: 'orbit',
+      label: 'Camera Presets',
+      tooltip: 'Change the 3D camera viewing direction',
+      evaluate: {
+        name: 'evaluate.cameraPresets',
+        hideWhenDisabled: true,
+      },
+    },
+  },
+
+  {
+  id: 'rectangleZoom',
+  uiType: 'ohif.rectangleZoom',
+  props: {
+    icon: 'tool-rectangle',
+    label: 'Rectangle Zoom',
+    tooltip: 'Select an area to zoom',
+    evaluate: {
+      name: 'evaluate.rectangleZoom',
+      hideWhenDisabled: true,
+    },
+  },
+},
+
+{
+  id: 'resetRectangleZoom',
+  uiType: 'ohif.toolButton',
+  props: {
+    icon: 'tool-reset',
+    label: 'Reset Zoom',
+    tooltip: 'Reset Rectangle Zoom',
+    commands: {
+      commandName: 'resetRectangleZoom',
+    },
+    evaluate: 'evaluate.action',
+  },
+},
+
   {
     id: 'windowLevelMenuEmbedded',
     uiType: 'ohif.windowLevelMenuEmbedded',
@@ -718,17 +762,24 @@ const toolbarButtons: Button[] = [
 export const toolbarSections = {
   [TOOLBAR_SECTIONS.primary]: [
     'MeasurementTools',
-    'Zoom',
-    'Pan',
-    'TrackballRotate',
-    'WindowLevel',
-    'Capture',
-    'Layout',
-    'Crosshairs',
-    'MoreTools',
+  'Zoom',
+   'rectangleZoom',
+  'resetRectangleZoom',
+  'Pan',
+
+  'TrackballRotate',
+  'WindowLevel',
+  'Capture',
+  'Layout',
+  'Crosshairs',
+  'MoreTools',
   ],
 
-  [TOOLBAR_SECTIONS.viewportActionMenu.topLeft]: ['orientationMenu', 'dataOverlayMenu'],
+  [TOOLBAR_SECTIONS.viewportActionMenu.topLeft]: [
+  'orientationMenu',
+  'cameraPresets',
+  'dataOverlayMenu',
+],
 
   [TOOLBAR_SECTIONS.viewportActionMenu.bottomMiddle]: ['AdvancedRenderingControls'],
 

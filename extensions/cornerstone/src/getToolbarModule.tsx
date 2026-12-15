@@ -13,6 +13,8 @@ import NavigationComponent from './components/NavigationComponent/NavigationComp
 import TrackingStatus from './components/TrackingStatus/TrackingStatus';
 import ViewportColorbarsContainer from './components/ViewportColorbar';
 import AdvancedRenderingControls from './components/AdvancedRenderingControls';
+import { CameraPresetsWrapper } from './components/CameraPresets/CameraPresetsWrapper';
+import { RectangleZoomWrapper } from './components/RectangleZoom/RectangleZoomWrapper';
 
 const getDisabledState = (disabledText?: string) => ({
   disabled: true,
@@ -203,6 +205,52 @@ export default function getToolbarModule({ servicesManager, extensionManager }: 
       name: 'ohif.orientationMenu',
       defaultComponent: ViewportOrientationMenuWrapper,
     },
+
+
+{
+  name: 'ohif.cameraPresets',
+  defaultComponent: CameraPresetsWrapper,
+},
+{
+  name: 'evaluate.cameraPresets',
+  evaluate: ({ viewportId }) => {
+    const viewport = cornerstoneViewportService.getCornerstoneViewport(viewportId);
+
+    if (
+      !viewport ||
+      getViewportAdapter(viewport).getShape() !== 'volume3d'
+    ) {
+      return {
+        disabled: true,
+      };
+    }
+
+    return {
+      disabled: false,
+    };
+  },
+},
+
+{
+  name: 'ohif.rectangleZoom',
+  defaultComponent: RectangleZoomWrapper,
+},
+{
+  name: 'evaluate.rectangleZoom',
+  evaluate: ({ viewportId }) => {
+    const viewport = cornerstoneViewportService.getCornerstoneViewport(viewportId);
+
+    if (!viewport || getViewportAdapter(viewport).getShape() !== 'volume3d') {
+      return { disabled: true };
+    }
+
+    return { disabled: false };
+  },
+},
+
+
+
+
     {
       name: 'evaluate.orientationMenu',
       evaluate: ({ viewportId }) => {

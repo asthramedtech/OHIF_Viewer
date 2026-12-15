@@ -3,6 +3,16 @@ import type { Types as CoreTypes } from '@cornerstonejs/core';
 export type FlipValue = 'toggle' | boolean;
 export type RotationMode = 'apply' | 'set';
 
+
+
+export type CameraPreset =
+  | 'anterior'
+  | 'posterior'
+  | 'left'
+  | 'right'
+  | 'superior'
+  | 'inferior';
+
 export interface VolumeLightingOptions {
   shade?: boolean;
   ambient?: number;
@@ -63,6 +73,10 @@ export interface IViewportOperations {
 
   /** Read the view-plane normal in a lane-appropriate way. */
   getViewPlaneNormal(viewport: CoreTypes.IViewport): CoreTypes.Point3 | undefined;
+
+/** Set the 3D camera viewing direction. */
+  setCameraPreset(viewport: CoreTypes.IViewport, preset: CameraPreset): void;
+
 
   /**
    * In-plane re-center (+ zoom-to-fit) of a measurement AFTER the caller's setViewReference

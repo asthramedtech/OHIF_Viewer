@@ -60,6 +60,7 @@ import { EasingFunctionEnum } from './utils/transitions';
 import { createSegmentationForViewport } from './utils/createSegmentationForViewport';
 import { utilities as segmentationUtilities } from '@cornerstonejs/tools/segmentation';
 import i18n from '@ohif/i18n';
+import CornerstoneViewportService from './services/ViewportService/CornerstoneViewportService';
 
 const { add, intersect, subtract, copy } = cstUtils.contourSegmentation;
 
@@ -2119,6 +2120,258 @@ function commandsModule({
       const viewportInfo = cornerstoneViewportService.getViewportInfo(viewportId);
       viewportInfo.setOrientation(orientation);
     },
+
+   setCameraPreset: ({ viewportId, preset }) => {
+  const viewport =
+    cornerstoneViewportService.getCornerstoneViewport(viewportId);
+
+  if (!viewport) {
+    console.error('Viewport not found');
+    return;
+  }
+
+ console.log('BEFORE:', JSON.stringify(viewport.getCamera()));
+
+  ops.setCameraPreset(viewport, preset);
+
+  console.log('AFTER:', JSON.stringify(viewport.getCamera()));
+
+  viewport.render();
+},
+
+
+toggleRectangleZoom: ({ viewportId, enabled }) => {
+  const existingCleanup = rectangleZoomCleanups.get(viewportId);
+
+  if (existingCleanup) {
+    existingCleanup();
+    rectangleZoomCleanups.delete(viewportId);
+  }
+
+  if (!enabled) {
+    return;
+  }
+
+  const viewport =
+    cornerstoneViewportService.getCornerstoneViewport(viewportId);
+
+  const viewportInfo = cornerstoneViewportService.getViewportInfo(viewportId);
+  const element = viewportInfo?.getElement();
+
+  if (!viewport || !element) {
+    console.error('Rectangle Zoom: viewport element not found');
+    return;
+  }
+
+  const previousPosition = element.style.position;
+
+  if (getComputedStyle(element).position === 'static') {
+    element.style.position = 'relative';
+  }
+
+  const overlay = document.createElement('div');
+
+  Object.assign(overlay.style, {
+    position: 'absolute',
+    inset: '0',
+    zIndex: '1000',
+    cursor: 'crosshair',
+    touchAction: 'none',
+    background: 'transparent',
+  });
+
+  const selection = document.createElement('div');
+
+  Object.assign(selection.style, {
+    position: 'absolute',
+    border: '2px solid #00aaff',
+    background: 'rgba(0, 170, 255, 0.15)',
+    display: 'none',
+    pointerEvents: 'none',
+  });
+
+  overlay.appendChild(selection);
+  element.appendChild(overlay);
+
+  let startX = 0;
+  let startY = 0;
+  let isDragging = false;
+
+
+const handlePointerDown = (event: PointerEvent) => {
+  event.preventDefault();
+  event.stopPropagation();
+  event.stopImmediatePropagation();
+
+  if (event.button !== 0) {
+    return;
+  }
+
+  const bounds = overlay.getBoundingClientRect();
+
+  startX = event.clientX - bounds.left;
+  startY = event.clientY - bounds.top;
+  isDragging = true;
+
+  selection.style.display = 'block';
+  selection.style.left = `${startX}px`;
+  selection.style.top = `${startY}px`;
+  selection.style.width = '0px';
+  selection.style.height = '0px';
+
+  overlay.setPointerCapture(event.pointerId);
+};
+
+const handlePointerMove = (event: PointerEvent) => {
+  event.preventDefault();
+  event.stopPropagation();
+  event.stopImmediatePropagation();
+
+  if (!isDragging) {
+    return;
+  }
+
+  const bounds = overlay.getBoundingClientRect();
+  const currentX = event.clientX - bounds.left;
+  const currentY = event.clientY - bounds.top;
+
+  selection.style.left = `${Math.min(startX, currentX)}px`;
+  selection.style.top = `${Math.min(startY, currentY)}px`;
+  selection.style.width = `${Math.abs(currentX - startX)}px`;
+  selection.style.height = `${Math.abs(currentY - startY)}px`;
+};
+
+const handlePointerUp = (event: PointerEvent) => {
+  event.preventDefault();
+  event.stopPropagation();
+  event.stopImmediatePropagation();
+
+  if (!isDragging) {
+    return;
+  }
+
+  isDragging = false;
+
+  const bounds = overlay.getBoundingClientRect();
+  const endX = event.clientX - bounds.left;
+  const endY = event.clientY - bounds.top;
+
+  const left = Math.min(startX, endX);
+  const top = Math.min(startY, endY);
+  const width = Math.abs(endX - startX);
+  const height = Math.abs(endY - startY);
+
+  selection.style.display = 'none';
+
+  if (width < 10 || height < 10) {
+    return;
+  }
+
+  const viewportWidth = element.clientWidth;
+  const viewportHeight = element.clientHeight;
+
+  const selectedCenter = viewport.canvasToWorld([
+    left + width / 2,
+    top + height / 2,
+  ]);
+
+  const viewportCenter = viewport.canvasToWorld([
+    viewportWidth / 2,
+    viewportHeight / 2,
+  ]);
+
+  const camera = viewport.getCamera();
+  if (!rectangleZoomOriginalCameras.has(viewportId)) {
+  rectangleZoomOriginalCameras.set(viewportId, {
+    ...camera,
+    position: [...camera.position],
+    focalPoint: [...camera.focalPoint],
+    viewUp: [...camera.viewUp],
+    viewPlaneNormal: [...camera.viewPlaneNormal],
+  });
+}
+
+  if (!camera.parallelProjection) {
+    console.warn('Rectangle Zoom requires parallel projection');
+    return;
+  }
+
+  const scaleFactor = Math.max(
+    height / viewportHeight,
+    width / viewportWidth
+  );
+
+  const delta = [
+    selectedCenter[0] - viewportCenter[0],
+    selectedCenter[1] - viewportCenter[1],
+    selectedCenter[2] - viewportCenter[2],
+  ];
+
+  viewport.setCamera({
+    ...camera,
+    focalPoint: camera.focalPoint.map(
+      (value, index) => value + delta[index]
+    ),
+    position: camera.position.map(
+      (value, index) => value + delta[index]
+    ),
+    parallelScale: camera.parallelScale * scaleFactor,
+  });
+
+  viewport.render();
+  deactivateRectangleZoom();
+};
+
+const deactivateRectangleZoom = () => {
+  cleanup();
+  rectangleZoomCleanups.delete(viewportId);
+
+  window.dispatchEvent(
+    new CustomEvent('rectangleZoomDeactivated', {
+      detail: { viewportId },
+    })
+  );
+};
+
+  const cleanup = () => {
+   overlay.removeEventListener('pointerdown', handlePointerDown, true);
+overlay.removeEventListener('pointermove', handlePointerMove, true);
+overlay.removeEventListener('pointerup', handlePointerUp, true);
+overlay.removeEventListener('pointercancel', handlePointerUp, true);
+    overlay.remove();
+
+    element.style.position = previousPosition;
+  };
+
+ overlay.addEventListener('pointerdown', handlePointerDown, true);
+overlay.addEventListener('pointermove', handlePointerMove, true);
+overlay.addEventListener('pointerup', handlePointerUp, true);
+overlay.addEventListener('pointercancel', handlePointerUp, true);
+
+  rectangleZoomCleanups.set(viewportId, cleanup);
+},
+resetRectangleZoom: ({ viewportId }) => {
+  const viewport =
+    cornerstoneViewportService.getCornerstoneViewport(viewportId);
+
+  const originalCamera =
+    rectangleZoomOriginalCameras.get(viewportId);
+
+  if (!viewport || !originalCamera) {
+    console.warn('Rectangle Zoom: original camera not found');
+    return;
+  }
+
+  viewport.setCamera(
+    originalCamera as Parameters<typeof viewport.setCamera>[0]
+  );
+
+  viewport.render();
+
+  rectangleZoomOriginalCameras.delete(viewportId);
+},
+
+
     /**
      * Toggles the horizontal flip state of the viewport.
      */
@@ -2420,6 +2673,10 @@ function commandsModule({
     },
   };
 
+  const rectangleZoomCleanups = new Map<string, () => void>();
+
+const rectangleZoomOriginalCameras = new Map<string, unknown>();
+
   const definitions = {
     // The command here is to show the viewer context menu, as being the
     // context menu
@@ -2573,6 +2830,15 @@ function commandsModule({
     },
     setViewportColormap: {
       commandFn: actions.setViewportColormap,
+    },
+    setCameraPreset: {
+      commandFn: actions.setCameraPreset,
+    },
+    toggleRectangleZoom: {
+      commandFn: actions.toggleRectangleZoom,
+    },
+    resetRectangleZoom: {
+      commandFn: actions.resetRectangleZoom,
     },
     setViewportForToolConfiguration: {
       commandFn: actions.setViewportForToolConfiguration,

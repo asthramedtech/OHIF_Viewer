@@ -9,6 +9,7 @@ import type {
   IViewportOperations,
   FlipValue,
   RotationMode,
+  CameraPreset,
   VolumeLightingOptions,
   WindowLevelParams,
   ColormapParams,
@@ -106,6 +107,46 @@ export const nextViewportOperations: IViewportOperations = {
   getViewPlaneNormal(viewport: CoreTypes.IViewport): CoreTypes.Point3 | undefined {
     return getViewportAdapter(viewport).getViewPlaneNormal();
   },
+
+
+setCameraPreset(viewport: CoreTypes.IViewport, preset: CameraPreset): void {
+  const cameraPresets: Record<
+    CameraPreset,
+    { viewPlaneNormal: CoreTypes.Point3; viewUp: CoreTypes.Point3 }
+  > = {
+    anterior: { viewPlaneNormal: [0, -1, 0], viewUp: [0, 0, 1] },
+    posterior: { viewPlaneNormal: [0, 1, 0], viewUp: [0, 0, 1] },
+    left: { viewPlaneNormal: [1, 0, 0], viewUp: [0, 0, 1] },
+    right: { viewPlaneNormal: [-1, 0, 0], viewUp: [0, 0, 1] },
+    superior: { viewPlaneNormal: [0, 0, 1], viewUp: [0, -1, 0] },
+    inferior: { viewPlaneNormal: [0, 0, -1], viewUp: [0, -1, 0] },
+  };
+
+  const adapter = getViewportAdapter(viewport);
+  const currentCamera = adapter.getViewState();
+
+  const { focalPoint, position } = currentCamera;
+  const normal = cameraPresets[preset].viewPlaneNormal;
+
+  const distance = Math.sqrt(
+    (position[0] - focalPoint[0]) ** 2 +
+    (position[1] - focalPoint[1]) ** 2 +
+    (position[2] - focalPoint[2]) ** 2
+  );
+
+  const newPosition: CoreTypes.Point3 = [
+    focalPoint[0] + normal[0] * distance,
+    focalPoint[1] + normal[1] * distance,
+    focalPoint[2] + normal[2] * distance,
+  ];
+
+  adapter.setViewState({
+    ...cameraPresets[preset],
+    focalPoint,
+    position: newPosition,
+  });
+},
+
 
   centerOnMeasurement(): boolean {
     // CS-14: native PLANAR_NEXT has no getCamera/setCamera for in-plane pan; the
